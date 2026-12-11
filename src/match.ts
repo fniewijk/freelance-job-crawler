@@ -1,5 +1,7 @@
-export function distanceKm(a, b) {
-  const radians = degrees => degrees * Math.PI / 180;
+import type { Config, Coordinates, Job, RankedJob } from './types.js';
+
+export function distanceKm(a: Coordinates, b: Coordinates): number {
+  const radians = (degrees: number): number => degrees * Math.PI / 180;
   const dLat = radians(b.latitude - a.latitude);
   const dLon = radians(b.longitude - a.longitude);
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(radians(a.latitude)) *
@@ -7,17 +9,18 @@ export function distanceKm(a, b) {
   return 6371 * 2 * Math.asin(Math.sqrt(Math.min(1, h)));
 }
 
-export function validCoordinates(point) {
-  return point && Number.isFinite(point.latitude) && Math.abs(point.latitude) <= 90 &&
-    Number.isFinite(point.longitude) && Math.abs(point.longitude) <= 180;
+export function validCoordinates(point: unknown): point is Coordinates {
+  const candidate = point as Coordinates | null | undefined;
+  return !!candidate && Number.isFinite(candidate.latitude) && Math.abs(candidate.latitude) <= 90 &&
+    Number.isFinite(candidate.longitude) && Math.abs(candidate.longitude) <= 180;
 }
 
-function containsTerm(text, term) {
+function containsTerm(text: string, term: string): boolean {
   const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`(^|[^a-z0-9])${escaped}($|[^a-z0-9])`, 'i').test(text);
 }
 
-export function isCandidate(job, config, now = Date.now()) {
+export function isCandidate(job: Job, config: Config, now = Date.now()): boolean {
   if (!job || typeof job.title !== 'string' || typeof job.url !== 'string') return false;
   try {
     if (!['http:', 'https:'].includes(new URL(job.url).protocol)) return false;
@@ -31,7 +34,7 @@ export function isCandidate(job, config, now = Date.now()) {
   return /\b(freelance|freelancer|freelancing|zzp(?:'er|er)?|zelfstandig(?:e)?|self-employed|contractor)\b/i.test(text);
 }
 
-export function rankJob(job, coordinates, config) {
+export function rankJob(job: Job, coordinates: Coordinates | null | undefined, config: Config): RankedJob | null {
   if (!validCoordinates(coordinates)) return null;
   const distance = distanceKm(config.origin, coordinates);
   if (distance >= config.maxDistanceKm) return null;

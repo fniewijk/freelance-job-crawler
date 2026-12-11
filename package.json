@@ -7,7 +7,16 @@
     "node": ">=22.9"
   },
   "scripts": {
-    "scan": "node --env-file-if-exists=.env src/cli.js",
-    "test": "node --test"
+    "scan": "node --env-file-if-exists=.env --import tsx src/cli.ts",
+    "test": "node --import tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "~5.8.3"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
   }
 }

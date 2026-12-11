@@ -1,24 +1,39 @@
 # Freelance job crawler
 
-A manual Node.js scanner for recent, nearby freelance listings. It defaults to
+A manual TypeScript scanner for recent, nearby freelance listings. It defaults to
 Utrecht, a maximum age of 14 days and a maximum distance of 20 km. Node.js and
 React matches count more than Python. Results are printed as JSON, sorted by
-score; nothing is sent to Telegram or scheduled automatically.
+score and saved locally; nothing is sent to Telegram or scheduled automatically.
 
 ## Run
 
-Requires Node.js 22.9 or newer; there are no packages to install.
+Requires Node.js 22.9 or newer. The code is TypeScript and runs directly
+through tsx (no build step):
 
 ```sh
+npm install
 npm run scan
 npm test
+npm run typecheck
 ```
+
+Each scan replaces `data/results.json` and `data/results.html` in the working
+directory. Open `data/results.html` directly in a browser to view the latest
+results offline. JSON contains the scan time, failures and jobs; stdout remains
+the array of jobs. The `data/` directory is ignored by Git.
 
 The default source is the [Arbeitnow job board API](https://www.arbeitnow.com/api/job-board-api),
 which requires internet access and may have limited Dutch freelance listings.
-It is a general job board, not a freelance-specific feed. Check the source's
+It is a German-focused general job board, not a Dutch or freelance-specific
+feed; it is the default because it does not require credentials, not because
+it is optimal for the Netherlands. Enable Adzuna for a Netherlands-specific
+search. Check the source's
 current usage terms before using it. Source failures are reported on stderr and
-cause a nonzero exit; results from other sources are still printed.
+cause a nonzero exit; results from other sources are still printed and saved.
+Partial reports are marked incomplete in both the JSON and HTML.
+Configured sources are fetched concurrently; geocoding remains sequential.
+Job API requests retry once on HTTP 429 or 5xx, with a one-second delay or
+the server's `Retry-After` delay (up to 30 seconds).
 
 ## Configuration
 
@@ -60,7 +75,9 @@ still be closed or inaccurate, so check the original posting before applying.
 
 For locations without coordinates, the scanner sends the location text to
 [Nominatim](https://nominatim.org/), limited to one request per second and
-cached for the duration of a scan. Set a meaningful `userAgent` with contact
+cached in `data/geocode-cache.json` for 30 days, separately by country.
+Unresolved locations are not cached. Delete this file to clear the cache.
+Set a meaningful `userAgent` with contact
 information and follow the service's current usage policy. The country code
 limits geocoding to that country. Geocoding is approximate and can be
 ambiguous; a city center is not necessarily the actual work location.
@@ -105,5 +122,23 @@ The path is relative to the working directory. `jobs.json` is an array:
 Use the actual publication date and URL. Coordinates are optional; without
 them the location is geocoded. `employmentType` is an optional additional
 field used to detect freelance work. A JSON import is data, not a login or
-automatic LinkedIn/freelance.nl integration. Additional source adapters can
-be added in `src/scanners.js`; they should return the same fields.
+automatic LinkedIn/freelance.nl integration.
+
+## Adding a website
+
+Each website lives in its own module under `src/scanners/` and separates the
+two steps of a scan:
+
+- `fetch(source, page, env)` — the scanner: downloads one page of raw payload
+  from the website (or reads a file).
+- `parse(payload)` — the parser: turns a raw payload into normalized `Job`
+  objects, without any I/O. This makes parsers easy to unit test with fixture
+  payloads.
+
+To add a website, create a module implementing the `Scanner` interface from
+`src/types.ts` and register it in the `scanners` map in
+`src/scanners/index.ts`. The registry key is the `type` used in the
+configuration's `sources` list, which decides which websites a scan uses.
+Configuration validation picks up new types automatically.
+Configuration, imported JSON, API responses and cache files are validated at
+runtime with Zod; invalid input is reported rather than silently accepted.
