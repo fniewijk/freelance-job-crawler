@@ -1,0 +1,13 @@
+{
+  "name": "freelance-job-crawler",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.9"
+  },
+  "scripts": {
+    "scan": "node --env-file-if-exists=.env src/cli.js",
+    "test": "node --test"
+  }
+}
