@@ -1,63 +1,62 @@
+import { readFile } from 'node:fs/promises';
+import { z } from 'zod';
 import { loadConfig } from './config.js';
-import { scanSource } from './scanners/index.js';
-import { createGeocoder } from './geocode.js';
-import { isCandidate, rankJob, validCoordinates } from './match.js';
+import { crawl } from './crawl.js';
 import { saveResults } from './results.js';
-import type { Coordinates, Job, RankedJob } from './types.js';
+import { ProgressBar } from './progress.js';
+import type { ScanResults } from './types.js';
 
-function message(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+const previousSchema = z.object({
+  sources: z.array(z.object({
+    source: z.string(), fetched: z.number(), candidates: z.number(), matched: z.number(),
+    failed: z.boolean(), querySignature: z.string().optional()
+  })).optional()
+});
+
+async function previousSources(): Promise<Pick<ScanResults, 'sources'> | undefined> {
+  try {
+    return previousSchema.parse(JSON.parse(await readFile('data/results.json', 'utf8')));
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
+    throw new Error('Could not read the previous scan for source-health comparison.', { cause: error });
+  }
 }
 
 async function main(args: string[]): Promise<void> {
   if (args.includes('--help')) {
-    console.log('Usage: npm run scan -- [--config config.json]\nPrints matching freelance jobs as JSON.');
+    console.log('Usage: npm run scan -- [--config config.json]\nPrints matching freelance jobs as JSON. Progress and diagnostics go to stderr.');
     return;
   }
   if (args.length && (args.length !== 2 || args[0] !== '--config')) {
     throw new Error('Usage: npm run scan -- [--config config.json]');
   }
   const config = await loadConfig(args[1]);
-  const geocode = createGeocoder(config.geocoding);
-  const results: RankedJob[] = [];
-  const seen = new Set<string>();
-  const failures: string[] = [];
-  const scans = await Promise.allSettled(config.sources.map(source => scanSource(source)));
-  for (const [index, scan] of scans.entries()) {
-    const source = config.sources[index];
-    if (scan.status === 'rejected') {
-      console.error(`${source.type}: ${message(scan.reason)}`);
-      failures.push(source.type);
-      continue;
-    }
-    const jobs: Job[] = scan.value;
-    for (const job of jobs) {
-      if (!isCandidate(job, config) || seen.has(job.url)) continue;
-      let coordinates: Coordinates | null | undefined = job.coordinates;
-      if (!validCoordinates(coordinates)) {
-        try {
-          coordinates = await geocode(job.location);
-        } catch (error) {
-          console.error(`${source.type}: ${message(error)}`);
-          failures.push(source.type);
-          break;
-        }
-      }
-      const result = rankJob(job, coordinates, config);
-      if (result) {
-        results.push(result);
-        seen.add(job.url);
-      }
-    }
+  const previous = await previousSources();
+  const progress = new ProgressBar();
+  let report: ScanResults;
+  try {
+    report = await crawl(config, {
+      previous,
+      onProgress: (label, completed, total) => progress.update(label, completed, total),
+      onError: message => progress.log(message)
+    });
+    progress.update('Saving JSON and HTML', 0, 1);
+    await saveResults(report);
+  } catch (error) {
+    progress.finish('Crawler failed before completing the report.');
+    throw error;
   }
-  results.sort((a, b) => b.score - a.score ||
-    new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
-  await saveResults({ scannedAt: new Date().toISOString(), failures, jobs: results });
-  console.log(JSON.stringify(results, null, 2));
-  if (failures.length) process.exitCode = 1;
+  progress.finish(`Scan ${report.failures.length ? 'incomplete' : 'complete'}: ${report.jobs.length} unique matches.`);
+  for (const source of report.sources ?? []) {
+    console.error(`${source.source}: ${source.fetched} fetched, ${source.candidates} candidates, ${source.matched} saved groups, ${source.duplicates ?? 0} duplicates${source.failed ? ' (failed / incomplete)' : ''}`);
+    for (const warning of source.warnings ?? []) console.error(`${source.source}: WARNING: ${warning}`);
+  }
+  console.error('Reports saved to data/results.json and data/results.html');
+  console.log(JSON.stringify(report.jobs, null, 2));
+  if (report.failures.length) process.exitCode = 1;
 }
 
 main(process.argv.slice(2)).catch((error: unknown) => {
-  console.error(message(error));
+  console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;
 });

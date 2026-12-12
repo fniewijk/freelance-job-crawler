@@ -1,0 +1,18 @@
+{
+  "total": 1,
+  "data": [
+    {
+      "id": "c10f128e-8cdf-47a8-bbdc-77a5465262e7",
+      "title": "ZZP React developer",
+      "content": "<p>React &amp; Node.js.</p><p>ZZP toegestaan.</p>",
+      "location": "Utrecht",
+      "clientName": "Example",
+      "publishedDate": "2026-12-10T14:30:45",
+      "updatedAt": "2026-12-11T14:30:45",
+      "closingDateClient": "2099-01-01T14:30:45",
+      "status": 2,
+      "jobStatus": 2,
+      "permanentJob": false
+    }
+  ]
+}

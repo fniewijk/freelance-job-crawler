@@ -1,0 +1,26 @@
+{
+  "data": {
+    "publicSearch": {
+      "results": [
+        {
+          "assignment": {
+            "id": 100, "title": "Python developer", "description": "<p>Example project.</p>",
+            "place": "Utrecht", "publishAt": "2020-01-01T10:00:00Z", "status": "PUBLISHED"
+          }
+        },
+        {
+          "assignment": {
+            "id": 101, "title": "React developer", "description": "<p>React &amp; Node.js.</p>",
+            "place": "Utrecht", "publishAt": "2026-12-10T10:00:00Z", "status": "PUBLISHED"
+          }
+        },
+        {
+          "assignment": {
+            "id": 102, "title": "React developer", "description": "Closed role.",
+            "place": "Utrecht", "publishAt": "2026-12-10T10:00:00Z", "status": "CLOSED"
+          }
+        }
+      ]
+    }
+  }
+}
