@@ -52,7 +52,8 @@ export const sourceSchema = z.object({
   type: z.string().min(1),
   pages: z.number().int().min(1).max(10).optional(),
   query: z.string().optional(),
-  queries: z.array(z.string().trim().min(1)).min(1).max(10).optional(),
+  queries: z.array(z.string().trim().min(1)).min(1).max(20).optional(),
+  categories: z.array(z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)).min(1).max(10).optional(),
   path: z.string().optional()
 }).refine(source => source.query === undefined || source.queries === undefined, {
   message: 'Use query or queries, not both.'

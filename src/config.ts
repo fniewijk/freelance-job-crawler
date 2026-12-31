@@ -16,8 +16,8 @@ const developerQueries = [
 
 export const defaults: Config = {
   origin: { name: "Utrecht", latitude: 52.0907, longitude: 5.1214 },
-  maxAgeDays: 30,
-  maxDistanceKm: 100,
+  maxAgeDays: 14,
+  maxDistanceKm: 30,
   includeRemoteNetherlands: true,
   keywords: [
     { terms: ["nodejs", "node.js", "node"], weight: 3 },
@@ -39,10 +39,12 @@ export const defaults: Config = {
     },
     { type: "freep", pages: 1, queries: developerQueries },
     { type: "freelancer-nl", pages: 1, queries: developerQueries },
-    { type: "hoofdkraan", pages: 1 },
+    { type: "hoofdkraan", pages: 1, categories: ["websites-en-applicaties"] },
     { type: "striive", pages: 1, queries: developerQueries },
     { type: "planet-interim", pages: 1 },
     { type: "arbeitnow", pages: 1 },
+    { type: "twine", pages: 1, categories: ["developers", "web-developers"] },
+    { type: "remotive" },
   ],
   geocoding: { countryCode: "nl", userAgent: "freelance-job-crawler/1.0" },
 };
@@ -67,6 +69,9 @@ export async function loadConfig(path?: string): Promise<Config> {
       throw new Error(
         `${source.type} does not support multiple search queries.`,
       );
+    }
+    if (source.categories && !sourceMetadata[source.type]?.categories) {
+      throw new Error(`${source.type} does not support categories.`);
     }
     scanners[source.type].validateSource?.(source);
   }

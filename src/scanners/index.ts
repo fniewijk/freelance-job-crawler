@@ -10,6 +10,8 @@ import { hoofdkraan } from './hoofdkraan.js';
 import { striive } from './striive.js';
 import { planetInterim } from './planet-interim.js';
 import { HttpRequestError } from './http.js';
+import { twine } from './twine.js';
+import { remotive } from './remotive.js';
 
 /** Register new websites here; enable them through the `sources` list in the configuration. */
 export const scanners: Record<string, Scanner> = {
@@ -23,10 +25,14 @@ export const scanners: Record<string, Scanner> = {
   hoofdkraan,
   striive,
   'planet-interim': planetInterim,
+  twine,
+  remotive,
   json: jsonFile
 };
 
-export const sourceMetadata: Record<string, { name: string; url?: string; searchable?: boolean }> = {
+export const sourceMetadata: Record<string, {
+  name: string; url?: string; searchable?: boolean; categories?: boolean;
+}> = {
   arbeitnow: { name: 'Arbeitnow', url: 'https://www.arbeitnow.com' },
   'arbeitnow-nl': { name: 'Arbeitnow.nl', url: 'https://www.arbeitnow.nl' },
   adzuna: { name: 'Adzuna', url: 'https://www.adzuna.nl', searchable: true },
@@ -34,9 +40,11 @@ export const sourceMetadata: Record<string, { name: string; url?: string; search
   linkedin: { name: 'LinkedIn', url: 'https://www.linkedin.com/jobs/', searchable: true },
   freep: { name: 'Freep', url: 'https://www.freep.nl/opdrachten', searchable: true },
   'freelancer-nl': { name: 'Freelancer.nl', url: 'https://freelancer.nl/opdrachten', searchable: true },
-  hoofdkraan: { name: 'Hoofdkraan', url: 'https://www.hoofdkraan.nl/opdrachten', searchable: true },
+  hoofdkraan: { name: 'Hoofdkraan', url: 'https://www.hoofdkraan.nl/opdrachten', searchable: true, categories: true },
   striive: { name: 'Striive', url: 'https://striive.com/nl/opdrachten', searchable: true },
   'planet-interim': { name: 'Planet Interim', url: 'https://planetinterim.nl/opdrachten', searchable: true },
+  twine: { name: 'Twine', url: 'https://www.twine.net/jobs', categories: true },
+  remotive: { name: 'Remotive', url: 'https://remotive.com' },
   json: { name: 'JSON import' }
 };
 

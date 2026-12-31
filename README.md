@@ -1,8 +1,8 @@
 # Freelance job crawler
 
 A manual TypeScript scanner for recent, nearby freelance listings. It defaults to
-Utrecht, a maximum age of 60 days and a maximum distance of 100 km. Node.js and
-React matches count more than Python. Results are printed as JSON, sorted by
+Utrecht, a maximum age of 14 days and a maximum distance of 30 km. The default
+keywords target Node.js, React and Python. Results are printed as JSON, sorted by
 score and saved locally; nothing is sent to Telegram or scheduled automatically.
 
 ## Run
@@ -55,6 +55,8 @@ All implemented online sources are enabled by default:
 - `striive`: the public JSON endpoint used by Striive's assignment search.
 - `planet-interim`: public Planet Interim listings and structured detail data.
 - `arbeitnow`: the [international Arbeitnow API](https://www.arbeitnow.com/api/job-board-api), primarily German jobs, no credentials required.
+- `twine`: public first-party developer projects and structured detail data.
+- `remotive`: [public remote-jobs API](https://github.com/remotive-com/remote-jobs-api).
 
 The JSON file importer is opt-in because it requires a local file.
 Check each source's
@@ -77,18 +79,20 @@ Except for LinkedIn's slower policy below, job API requests retry once on HTTP
 ## Configuration
 
 Create a `config.json` and pass it with `npm run scan -- --config config.json`.
-Omitted settings use the defaults:
+Omitted settings use the defaults in `src/config.ts`. This example uses a
+smaller query list than the current defaults:
 
 ```json
 {
   "origin": { "name": "Utrecht", "latitude": 52.0907, "longitude": 5.1214 },
-  "maxAgeDays": 60,
-  "maxDistanceKm": 100,
+  "maxAgeDays": 10,
+  "maxDistanceKm": 30,
   "includeRemoteNetherlands": true,
   "keywords": [
     { "terms": ["nodejs", "node.js", "node"], "weight": 3 },
     { "terms": ["reactjs", "react.js", "react"], "weight": 3 },
-    { "terms": ["python"], "weight": 1 }
+    { "terms": ["python"], "weight": 1 },
+    { "terms": ["lead", "CTO"], "weight": 2 }
   ],
   "sources": [
     { "type": "arbeitnow-nl", "pages": 1 },
@@ -108,12 +112,17 @@ Omitted settings use the defaults:
 
 Changing the origin name does not change its coordinates; set both coordinates
 for a different origin. Sources replace the default list. Searchable sources
-accept either one `query` or 1–10 `queries`, not both. Repeated query strings
+accept either one `query` or 1–20 `queries`, not both. Repeated query strings
 are collapsed case-insensitively; queries run sequentially within each source.
 More queries increase coverage, requests and scan duration.
+Hoofdkraan and Twine also accept a `categories` array of URL slugs, for example
+`["websites-en-applicaties"]` or `["developers", "web-developers"]`
+respectively. Hoofdkraan defaults to Websites & Applicaties when a custom source
+entry omits categories. Twine's scanner defaults to graphic and motion design
+if categories are omitted; the default configuration explicitly selects developer categories.
 Paginated sources
 support 1–10 pages. Striive and Planet Interim currently support only one
-response/page and reject larger `pages` settings. Adzuna searches the Netherlands and requires an
+response/page and reject larger `pages` settings, as does Remotive. Adzuna searches the Netherlands and requires an
 [Adzuna developer account](https://developer.adzuna.com/): copy `.env.example`
 to `.env`, set `ADZUNA_APP_ID` and `ADZUNA_APP_KEY`. To run without credentials,
 provide a configuration whose sources list excludes Adzuna; otherwise its
@@ -232,10 +241,17 @@ implemented.
 - Freelancer.nl sends `query` to its public search and uses 24-result pages.
   Detail microdata supplies the publication date, description and employment
   type. Expired listings are excluded.
-- Hoofdkraan scans the Websites & Applicaties category, with optional `query`
+- Hoofdkraan scans configured categories, with optional `query`
   and 10-result pages. Only open projects are loaded; paused/closed/expired
   projects are excluded. A recent "Laatst gewijzigd" value never replaces the
   original publication date.
+- Twine scans developer categories in the default configuration and loads
+  first-party project details. Publication date and remote country eligibility
+  come from structured job data; external job-board cards are not imported.
+- Remotive's public feed is cached in `data/remotive-cache.json` for six hours
+  to reduce requests; its jobs are delayed by 24 hours. Listings link back to
+  Remotive, and a contract job or worldwide label alone is not taken as proof
+  of freelance status or Netherlands eligibility.
 - Striive uses `https://striive-cms.codebridge.nl/api/jobs?open=true` with optional
   `query`, avoiding the website's image-heavy HTML. One response contains at
   most 25 assignments. Permanent, closed and expired assignments are excluded;
@@ -267,12 +283,15 @@ Additional platforms investigated but not enabled:
 - [Malt](https://www.malt.com/en-nl/): the marketing site was intermittently
   accessible, but requests also returned 403; no usable public assignment/date
   feed was verified.
+- [Freelapp](https://freelapp.nl/): its listing date has not been verified as
+  the original source's publication date, and a sampled detail page requested
+  human verification.
+- [Upwork](https://www.upwork.com/developer/documentation/graphql/api/docs/index.html):
+  its API requires approved OAuth access, and its retention requirements need
+  to be reconciled with locally persisted results before integration.
 
 These are not registered as empty-success adapters. Add one only after its
 public listing and publication-date contract can be verified.
-[Remotive](https://github.com/remotive-com/remote-jobs-api) offers a documented
-remote-jobs API, but remote/global location labels do not establish a physical
-location within the current Utrecht radius, so it is not enabled.
 
 Do not enter LinkedIn/freelance.nl passwords into this application.
 For additional sources, export or manually enter listings in a JSON file. The JSON adapter

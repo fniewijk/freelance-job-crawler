@@ -94,6 +94,7 @@ export interface SourceConfig {
   pages?: number;
   query?: string;
   queries?: string[];
+  categories?: string[];
   path?: string;
 }
 

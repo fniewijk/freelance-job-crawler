@@ -19,20 +19,24 @@ export const hoofdkraan: Scanner = {
   paginated: true,
 
   async fetch(source, page) {
-    const url = new URL('/opdrachten/websites-en-applicaties', origin);
-    url.searchParams.set('offset', String((page - 1) * 10));
-    if (source.query) url.searchParams.set('q', source.query);
-    const html = await getHtml(url);
-    const document = parseDocument(html);
-    const cards = byClass(document.children, 'projectResult');
-    if (!cards.length && !/geen opdrachten gevonden/i.test(htmlText(html))) {
-      throw new Error('Hoofdkraan did not return recognizable public listings.');
+    const urls: string[] = [];
+    for (const category of source.categories ?? ['websites-en-applicaties']) {
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(category)) throw new Error('Invalid Hoofdkraan category.');
+      const url = new URL(`/opdrachten/${category}`, origin);
+      url.searchParams.set('offset', String((page - 1) * 10));
+      if (source.query) url.searchParams.set('q', source.query);
+      const html = await getHtml(url);
+      const document = parseDocument(html);
+      const cards = byClass(document.children, 'projectResult');
+      if (!cards.length && !/geen opdrachten gevonden/i.test(htmlText(html))) {
+        throw new Error('Hoofdkraan did not return recognizable public listings.');
+      }
+      urls.push(...cards.filter(card => status(DomUtils.getOuterHTML(card)) === 'Open').map(card => {
+        const link = DomUtils.getElementsByTagName('a', card.children)[0];
+        if (!link?.attribs.href) throw new Error('Hoofdkraan job is missing its link.');
+        return jobUrl(link.attribs.href, origin, /^\/j\/[^/]+\/\d+$/);
+      }));
     }
-    const urls = cards.filter(card => status(DomUtils.getOuterHTML(card)) === 'Open').map(card => {
-      const link = DomUtils.getElementsByTagName('a', card.children)[0];
-      if (!link?.attribs.href) throw new Error('Hoofdkraan job is missing its link.');
-      return jobUrl(link.attribs.href, origin, /^\/j\/[^/]+\/\d+$/);
-    });
     return fetchDetails(urls);
   },
 

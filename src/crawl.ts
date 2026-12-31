@@ -44,7 +44,8 @@ export async function crawl(config: Config, options: CrawlOptions = {}): Promise
       source: source.type, name: metadata?.name, url: metadata?.url,
       fetched: scan.jobs.length, candidates: 0, matched: 0, failed: scan.errors.length > 0,
       queries: sourceQueries(source).length,
-      querySignature: JSON.stringify({ queries: sourceQueries(source), pages: source.pages ?? 1 }),
+      querySignature: JSON.stringify({ queries: sourceQueries(source), pages: source.pages ?? 1,
+        ...(source.categories ? { categories: source.categories } : {}) }),
       rejectionCounts, duplicates: 0, warnings: sourceWarnings
     };
     summaries.push(summary);

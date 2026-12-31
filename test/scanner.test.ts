@@ -63,7 +63,14 @@ test('requires a technology match and does not confuse independent work with fre
 });
 
 test('scores weighted keywords and proximity, and rejects distant or unknown locations', () => {
-  const config = { ...defaults, maxDistanceKm: 20 };
+  const config = {
+    ...defaults, maxDistanceKm: 20,
+    keywords: [
+      { terms: ['nodejs', 'node.js', 'node'], weight: 3 },
+      { terms: ['reactjs', 'react.js', 'react'], weight: 3 },
+      { terms: ['python'], weight: 1 }
+    ]
+  };
   assert.ok(distanceKm(defaults.origin, { latitude: 52.3676, longitude: 4.9041 }) > 20);
   const best = rankJob(job, defaults.origin, config);
   assert.ok(best);
@@ -118,6 +125,11 @@ test('configuration merges defaults and rejects invalid settings', async () => {
     const multiQuery = await loadConfig(path);
     assert.equal(multiQuery.includeRemoteNetherlands, false);
     assert.deepEqual(multiQuery.sources[0].queries, ['react', 'python']);
+    const queries = Array.from({ length: 20 }, (_, index) => `developer ${index}`);
+    await writeFile(path, JSON.stringify({ sources: [{ type: 'adzuna', queries }] }));
+    assert.deepEqual((await loadConfig(path)).sources[0].queries, queries);
+    await writeFile(path, JSON.stringify({ sources: [{ type: 'adzuna', queries: [...queries, 'extra'] }] }));
+    await assert.rejects(loadConfig(path), /queries/);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -127,6 +139,8 @@ test('default configuration enables all online adapters, but not file imports', 
   const config = await loadConfig();
   assert.deepEqual(config.sources.map(source => source.type).sort(),
     Object.keys(scanners).filter(type => type !== 'json').sort());
+  assert.ok(scanners['freelancer-nl']);
+  assert.equal(scanners['freelancer-com'], undefined);
 });
 
 test('online adapters normalize responses and do not expose credentials in HTTP errors', async () => {
