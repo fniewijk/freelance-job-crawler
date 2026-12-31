@@ -3,15 +3,25 @@ import type { Config } from "./types.js";
 import { scanners, sourceMetadata } from "./scanners/index.js";
 import { configSchema, partialConfigSchema } from "./schemas.js";
 
-const developerQueries = [
-  "developer",
-  "software engineer",
-  "product engineer",
-  "lead developer",
-  "full stack",
-  "react",
-  "node.js",
-  "python",
+const profileQueries = [
+  "behavioural design",
+  "behavioral design",
+  "behavioural scientist",
+  "behavioral scientist",
+  "behaviour change",
+  "behavior change",
+  "service design",
+  "UX research",
+  "user research",
+  "UX designer",
+  "user experience",
+  "experience design",
+  "design strategy",
+  "information architecture",
+  "customer experience",
+  "sustainability consultant",
+  "circular economy",
+  "innovation consultant",
 ];
 
 export const defaults: Config = {
@@ -20,8 +30,58 @@ export const defaults: Config = {
   maxDistanceKm: 30,
   includeRemoteNetherlands: true,
   keywords: [
-    { terms: ["nodejs", "node.js", "node"], weight: 3 },
-    { terms: ["reactjs", "react.js", "react"], weight: 3 },
+    {
+      terms: [
+        "behavioural design",
+        "behavioral design",
+        "behavioural science",
+        "behavioral science",
+        "behaviour change",
+        "behavior change",
+      ],
+      weight: 4,
+    },
+    {
+      terms: [
+        "UX research",
+        "user research",
+        "usability",
+        "information architecture",
+        "user experience",
+        "UX",
+      ],
+      weight: 4,
+    },
+    {
+      terms: [
+        "service design",
+        "experience design",
+        "design strategy",
+        "customer experience",
+      ],
+      weight: 3,
+    },
+    {
+      terms: [
+        "research",
+        "insights",
+        "strategy",
+        "consulting",
+        "innovation",
+      ],
+      weight: 2,
+    },
+    {
+      terms: [
+        "sustainability",
+        "circular economy",
+        "biomaterial",
+        "impact",
+      ],
+      weight: 2,
+    },
+    { terms: ["nodejs", "node.js", "node"], weight: 1 },
+    { terms: ["reactjs", "react.js", "react"], weight: 1 },
     { terms: ["python"], weight: 1 },
   ],
   sources: [
@@ -29,21 +89,29 @@ export const defaults: Config = {
     {
       type: "adzuna",
       pages: 1,
-      queries: developerQueries.map((query) => `freelance ${query}`),
+      queries: profileQueries.map((query) => `freelance ${query}`),
     },
-    { type: "freelance-nl", pages: 1, queries: developerQueries },
+    { type: "freelance-nl", pages: 1, queries: profileQueries },
     {
       type: "linkedin",
       pages: 1,
-      queries: developerQueries.map((query) => `freelance ${query}`),
+      queries: profileQueries.map((query) => `freelance ${query}`),
     },
-    { type: "freep", pages: 1, queries: developerQueries },
-    { type: "freelancer-nl", pages: 1, queries: developerQueries },
-    { type: "hoofdkraan", pages: 1, categories: ["websites-en-applicaties"] },
-    { type: "striive", pages: 1, queries: developerQueries },
+    { type: "freep", pages: 1, queries: profileQueries },
+    { type: "freelancer-nl", pages: 1, queries: profileQueries },
+    {
+      type: "hoofdkraan",
+      pages: 1,
+      categories: ["design-en-multimedia", "advies-en-consultancy", "websites-en-applicaties"],
+    },
+    { type: "striive", pages: 1, queries: profileQueries },
     { type: "planet-interim", pages: 1 },
     { type: "arbeitnow", pages: 1 },
-    { type: "twine", pages: 1, categories: ["developers", "web-developers"] },
+    {
+      type: "twine",
+      pages: 1,
+      categories: ["ui-ux-designers", "graphic-designers", "product-designers"],
+    },
     { type: "remotive" },
   ],
   geocoding: { countryCode: "nl", userAgent: "freelance-job-crawler/1.0" },

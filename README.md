@@ -2,8 +2,10 @@
 
 A manual TypeScript scanner for recent, nearby freelance listings. It defaults to
 Utrecht, a maximum age of 14 days and a maximum distance of 30 km. The default
-keywords target Node.js, React and Python. Results are printed as JSON, sorted by
-score and saved locally; nothing is sent to Telegram or scheduled automatically.
+keywords target behavioural design, UX and user research, service and experience
+design, consulting and innovation, and sustainability. Results are printed as
+JSON, sorted by score and saved locally; nothing is sent to Telegram or scheduled
+automatically.
 
 ## Run
 

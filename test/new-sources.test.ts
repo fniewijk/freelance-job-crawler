@@ -64,7 +64,7 @@ test('Twine fetches only first-party jobs, and Hoofdkraan searches configured ca
   }
 });
 
-test('default Hoofdkraan and Twine searches target development categories', async () => {
+test('default Hoofdkraan and Twine searches target profile categories', async () => {
   const requests: string[] = [];
   const mock = test.mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
     const url = new URL(input instanceof Request ? input.url : input);
@@ -78,7 +78,12 @@ test('default Hoofdkraan and Twine searches target development categories', asyn
     await hoofdkraan.fetch(hoofdkraanSource, 1, {});
     await twine.fetch(twineSource, 1, {});
     assert.deepEqual(requests, [
-      '/opdrachten/websites-en-applicaties', '/jobs/developers', '/jobs/web-developers'
+      '/opdrachten/design-en-multimedia',
+      '/opdrachten/advies-en-consultancy',
+      '/opdrachten/websites-en-applicaties',
+      '/jobs/ui-ux-designers',
+      '/jobs/graphic-designers',
+      '/jobs/product-designers'
     ]);
   } finally {
     mock.mock.restore();
